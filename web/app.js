@@ -419,9 +419,9 @@
       renderChallenges();
     },
     'open-category': (node) => {
-      clearFilters();
-      state.category = node.dataset.value;
-      go('challenges');
+      const val = node.dataset.value === 'forensics' ? 'forensik' : node.dataset.value;
+      scriptCat = Object.hasOwn(SCRIPT_CATS, val) ? val : 'all';
+      go('script');
     },
     status: (node) => {
       state.status = node.dataset.value;
