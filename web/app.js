@@ -1,255 +1,510 @@
+// Minstrel.io: a local tracker for CTF Jeopardy challenges. It does not solve anything.
 (() => {
   'use strict';
 
-  const challenges = [
-    { name: 'Ivory Study', category: 'WEB', difficulty: 'MEDIUM', description: 'Sample content for interface evaluation.' },
-    { name: 'Golden Hour', category: 'CRYPTO', difficulty: 'EASY', description: 'Sample content for interface evaluation.' },
-    { name: 'Blue Period', category: 'PWN', difficulty: 'HARD', description: 'Sample content for interface evaluation.' },
-    { name: 'Line and Form', category: 'REV', difficulty: 'MEDIUM', description: 'Sample content for interface evaluation.' },
-    { name: 'Quiet Morning', category: 'FORENSICS', difficulty: 'MEDIUM', description: 'Sample content for interface evaluation.' },
-    { name: 'Starry Field', category: 'OSINT', difficulty: 'EASY', description: 'Sample content for interface evaluation.' },
-  ];
-  const pageMeta = {
-    overview: { title: 'Overview' },
-    solver: { title: 'Solver' },
-    settings: { title: 'Settings' },
-  };
-  const state = { page: null, category: 'ALL', query: '', selected: 0, fullscreen: false, transitioning: false };
-  let pendingPage = null;
+  const CATEGORIES = { web: 'Web', crypto: 'Crypto', pwn: 'Pwn', rev: 'Reverse', forensics: 'Forensics', osint: 'OSINT', misc: 'Misc' };
+  const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+  const THEMES = ['system', 'light', 'dark'];
+  const PRESETS = [[1280, 720], [1366, 768], [1600, 900], [1920, 1080]];
+  const STORAGE_KEY = 'minstrel.data';
+  const SAMPLES = [
+    ['web', 'Cookie Jar', 'Easy', 100, 'A login page that trusts its cookies a little too much.'],
+    ['crypto', 'XOR Marks the Spot', 'Easy', 100, 'A short ciphertext and a key that repeats itself.'],
+    ['pwn', 'Buffer & Beyond', 'Hard', 400, 'A tiny binary that never checks how long its input is.'],
+    ['rev', 'Reverse Signal', 'Medium', 250, 'A program that only accepts one very specific phrase.'],
+    ['forensics', 'Packet Ghost', 'Medium', 200, 'A network capture with one conversation that should not be there.'],
+    ['osint', 'Echo Location', 'Easy', 150, 'A single photo. Work out where it was taken.'],
+  ].map(([category, name, difficulty, points, brief], index) => ({
+    id: `sample-${index + 1}`, category, name, difficulty, points,
+    description: `Sample challenge. ${brief}`,
+  }));
+
+  // The desktop shell announces itself in the user agent (see app.py).
+  const desktop = navigator.userAgent.startsWith('Minstrel.io/');
+  const state = { settings: {}, challenges: [], view: 'home', query: '', category: 'all', status: 'all', selected: null, fullscreen: false, ready: false };
+  let api;
+  let field;
+  let unsaved = false;
+  let saving = false;
   let toastTimer;
-  const $ = (selector) => document.querySelector(selector);
-  const $$ = (selector) => [...document.querySelectorAll(selector)];
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function setStatus(message, notify = false) {
-    $('#status-message').textContent = message;
-    if (notify) showToast(message);
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+  const current = () => state.challenges.find((challenge) => challenge.id === state.selected);
+  const meta = (c) => [CATEGORIES[c.category], c.difficulty, c.points ? `${c.points} pts` : ''].filter(Boolean).join(' · ');
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === 'dataset') Object.assign(node.dataset, value);
+      else if (key.startsWith('aria-')) node.setAttribute(key, value);
+      else node[key] = value;
+    }
+    node.append(...children.filter(Boolean));
+    return node;
   }
 
-  function showToast(message) {
-    const toast = $('#toast');
-    toast.textContent = message;
-    toast.classList.add('visible');
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', `#i-${name}`);
+    svg.append(use);
+    return svg;
+  }
+
+  function toast(message) {
+    const node = $('#toast');
+    node.textContent = message;
+    node.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
+    toastTimer = setTimeout(() => node.classList.remove('show'), 2600);
   }
 
-  function updateChrome(page) {
-    $$('.nav-item').forEach((item) => {
-      const active = item.dataset.page === page;
-      item.classList.toggle('active', active);
-      if (active) item.setAttribute('aria-current', 'page');
-      else item.removeAttribute('aria-current');
-    });
-    document.title = `Minstrel.io - ${pageMeta[page].title}`;
+  /* ---------- Data ---------- */
+
+  // Everything read from disk or an imported file goes through here.
+  function normalize(raw) {
+    const name = typeof raw?.name === 'string' ? raw.name.trim().slice(0, 120) : '';
+    if (!name) return null;
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : crypto.randomUUID(),
+      name,
+      category: Object.hasOwn(CATEGORIES, raw.category) ? raw.category : 'misc',
+      difficulty: DIFFICULTIES.includes(raw.difficulty) ? raw.difficulty : 'Medium',
+      points: Math.min(100000, Math.max(0, Math.round(Number(raw.points) || 0))),
+      description: String(raw.description ?? '').slice(0, 5000),
+      notes: String(raw.notes ?? '').slice(0, 50000),
+      solved: raw.solved === true,
+    };
   }
 
-  async function navigate(page, instant = false) {
-    if (!pageMeta[page]) return;
-    if (state.transitioning) {
-      pendingPage = page;
-      return;
-    }
-    if (state.page === page) return;
-    state.transitioning = true;
-    const oldPage = state.page ? $(`#page-${state.page}`) : null;
-    const newPage = $(`#page-${page}`);
-    if (oldPage && !instant && !reducedMotion) {
-      try {
-        await oldPage.animate(
-          [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(-22px)' }],
-          { duration: 150, easing: 'ease-in', fill: 'forwards' },
-        ).finished;
-      } catch (_error) { /* Animation can be cancelled by a rapid navigation. */ }
-    }
-    if (oldPage && oldPage !== newPage) {
-      oldPage.getAnimations().forEach((animation) => animation.cancel());
-      oldPage.classList.remove('active');
-    }
-    newPage.classList.add('active');
-    state.page = page;
-    updateChrome(page);
-    if (page === 'solver') renderChallenges();
-    if (page === 'settings') {
-      updateResolution();
-      updateFullscreenUI();
-    }
-    $('#content').scrollTo({ top: 0, behavior: instant || reducedMotion ? 'auto' : 'smooth' });
-    if (!instant && !reducedMotion) {
-      try {
-        await newPage.animate(
-          [{ opacity: 0, transform: 'translateX(22px)' }, { opacity: 1, transform: 'translateX(0)' }],
-          { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' },
-        ).finished;
-      } catch (_error) { /* The page remains visible if animation is interrupted. */ }
-      newPage.getAnimations().forEach((animation) => animation.cancel());
-    }
-    state.transitioning = false;
-    const next = pendingPage;
-    pendingPage = null;
-    if (next) navigate(next);
+  function normalizeSettings(raw) {
+    return { theme: THEMES.includes(raw?.theme) ? raw.theme : 'system', motion: raw?.motion !== false };
   }
 
-  function filteredChallenges() {
-    const query = state.query.toLowerCase();
-    return challenges.map((challenge, index) => ({ ...challenge, index })).filter((challenge) => {
-      const categoryMatch = state.category === 'ALL' || challenge.category === state.category;
-      const queryMatch = !query || challenge.name.toLowerCase().includes(query) || challenge.category.toLowerCase().includes(query);
-      return categoryMatch && queryMatch;
-    });
+  async function load() {
+    const text = desktop ? await api.load() : localStorage.getItem(STORAGE_KEY);
+    let raw = null;
+    try {
+      raw = text ? JSON.parse(text) : null;
+    } catch {
+      localStorage.setItem(`${STORAGE_KEY}.corrupt`, text);
+    }
+    state.settings = normalizeSettings(raw?.settings);
+    state.challenges = (raw?.challenges ?? SAMPLES).map(normalize).filter(Boolean);
+  }
+
+  // Saves at once. Changes made while a write is running are merged into one
+  // follow-up write, so an older version can never land after a newer one.
+  async function save() {
+    unsaved = true;
+    if (saving || !state.ready) return;
+    saving = true;
+    try {
+      while (unsaved) {
+        unsaved = false;
+        const text = JSON.stringify({ version: 1, settings: state.settings, challenges: state.challenges });
+        await (desktop ? api.save(text) : localStorage.setItem(STORAGE_KEY, text));
+      }
+    } catch (error) {
+      console.error(error);
+      toast('Your changes could not be saved.');
+    } finally {
+      saving = false;
+    }
+  }
+
+  /* ---------- Views ---------- */
+
+  function visible() {
+    const query = state.query.trim().toLowerCase();
+    return state.challenges.filter((c) =>
+      (state.category === 'all' || c.category === state.category)
+      && (state.status === 'all' || (state.status === 'solved') === c.solved)
+      && (!query || [c.name, CATEGORIES[c.category], c.difficulty, c.description, c.notes].some((v) => v.toLowerCase().includes(query))));
+  }
+
+  function chip(action, value, label, count) {
+    return el('button', { type: 'button', className: 'chip', dataset: { action, value, cat: value } },
+      value !== 'all' && el('span', { className: 'dot' }),
+      el('span', { textContent: label }),
+      el('span', { className: 'count', textContent: count }));
+  }
+
+  function categoryCounts() {
+    const counts = {};
+    for (const { category } of state.challenges) counts[category] = (counts[category] ?? 0) + 1;
+    return counts;
+  }
+
+  function renderHome() {
+    const counts = categoryCounts();
+    const solved = state.challenges.filter((c) => c.solved).length;
+    $('#strip').replaceChildren(...Object.entries(CATEGORIES)
+      .filter(([key]) => counts[key])
+      .map(([key, label]) => chip('open-category', key, label, counts[key])));
+    $('#progress').textContent = state.challenges.length
+      ? `${solved} of ${plural(state.challenges.length, 'challenge')} solved`
+      : 'No challenges yet. Add your first one.';
+  }
+
+  function renderRow(c) {
+    return el('button', { type: 'button', className: 'row', dataset: { action: 'select', value: c.id, cat: c.category }, 'aria-current': String(c.id === state.selected) },
+      el('span', { className: 'dot' }),
+      el('span', {}, el('strong', { textContent: c.name }), el('small', { textContent: meta(c) })),
+      c.solved && el('span', { title: 'Solved' }, icon('solved')));
+  }
+
+  function emptyState() {
+    const none = !state.challenges.length;
+    return el('div', { className: 'empty' },
+      el('p', { textContent: none ? 'No challenges yet.' : 'Nothing matches these filters.' }),
+      el('button', { type: 'button', className: 'btn tonal', textContent: none ? 'New challenge' : 'Clear filters', dataset: { action: none ? 'new' : 'clear-filters' } }));
   }
 
   function renderDetail() {
-    const challenge = challenges[state.selected];
-    $('#challenge-detail').innerHTML = `
-      <div class="eyebrow">CHALLENGE BRIEF</div>
-      <h3>${challenge.name}</h3>
-      <div class="badges"><span class="badge">${challenge.category}</span><span class="badge secondary">${challenge.difficulty}</span></div>
-      <p class="detail-description">${challenge.description}</p>
-      <div class="detail-divider"></div>
-      <span class="module-label">ABOUT THIS PREVIEW</span>
-      <div class="module-card"><strong>Designed for your workflow.</strong><p>Sample content is used only to demonstrate layout and navigation.</p></div>`;
+    const c = current();
+    const detail = $('#detail');
+    if (!c) {
+      detail.replaceChildren(el('div', { className: 'empty' }, el('p', { textContent: 'Select a challenge to see its details.' })));
+      return;
+    }
+    const notes = el('textarea', { value: c.notes, maxLength: 50000, placeholder: 'Ideas, commands, the flag…' });
+    notes.addEventListener('input', () => {
+      c.notes = notes.value;
+      save();
+    });
+    detail.replaceChildren(
+      el('div', { className: 'tags' },
+        el('span', { className: 'tag cat', textContent: CATEGORIES[c.category], dataset: { cat: c.category } }),
+        el('span', { className: 'tag', textContent: c.difficulty }),
+        c.points > 0 && el('span', { className: 'tag', textContent: `${c.points} pts` }),
+        c.solved && el('span', { className: 'tag solved', textContent: 'Solved' })),
+      el('h2', { textContent: c.name }),
+      c.description && el('p', { className: 'description', textContent: c.description }),
+      el('label', { className: 'field' }, 'Notes (saved automatically)', notes),
+      el('div', { className: 'detail-actions' },
+        el('button', { type: 'button', className: c.solved ? 'btn tonal' : 'btn primary', dataset: { action: 'toggle-solved' } },
+          c.solved ? null : icon('solved'), c.solved ? 'Reopen' : 'Mark solved'),
+        el('span', { className: 'spacer' }),
+        el('button', { type: 'button', className: 'icon-btn', title: 'Edit', dataset: { action: 'edit' }, 'aria-label': 'Edit challenge' }, icon('edit')),
+        el('button', { type: 'button', className: 'icon-btn', title: 'Delete', dataset: { action: 'delete' }, 'aria-label': 'Delete challenge' }, icon('delete'))));
   }
 
   function renderChallenges() {
-    const filtered = filteredChallenges();
-    if (filtered.length && !filtered.some((challenge) => challenge.index === state.selected)) state.selected = filtered[0].index;
-    $('#result-count').textContent = `${filtered.length} item${filtered.length === 1 ? '' : 's'}`;
-    if (!filtered.length) {
-      $('#challenge-list').innerHTML = '<div class="empty-state"><strong>No items match this filter.</strong><span>Try another category or clear the search field above.</span></div>';
-      renderDetail();
-      return;
-    }
-    $('#challenge-list').innerHTML = filtered.map((challenge) => {
-      const selected = challenge.index === state.selected;
-      return `<button class="challenge-row${selected ? ' selected' : ''}" type="button" data-index="${challenge.index}">
-        <span class="challenge-copy"><strong>${challenge.name}</strong><small>${challenge.category}</small></span>
-        <span class="challenge-meta"><span>${challenge.difficulty}</span><span>${selected ? 'Selected' : 'View'}</span></span>
-      </button>`;
-    }).join('');
+    const items = visible();
+    const counts = categoryCounts();
+    const solved = state.challenges.filter((c) => c.solved).length;
+    if (!items.some((c) => c.id === state.selected)) state.selected = items[0]?.id ?? null;
+
+    $('#summary').textContent = `${plural(state.challenges.length, 'challenge')} · ${solved} solved`;
+    $('#categories').replaceChildren(
+      chip('category', 'all', 'All', state.challenges.length),
+      ...Object.entries(CATEGORIES).map(([key, label]) => chip('category', key, label, counts[key] ?? 0)));
+    $$('#categories .chip').forEach((node) => node.setAttribute('aria-pressed', String(node.dataset.value === state.category)));
+    $$('[data-action="status"]').forEach((node) => node.setAttribute('aria-pressed', String(node.dataset.value === state.status)));
+    $('#list').replaceChildren(...(items.length ? items.map(renderRow) : [emptyState()]));
     renderDetail();
   }
 
-  function updateFullscreenUI() {
-    const label = state.fullscreen ? 'Exit fullscreen' : 'Fullscreen';
-    $('#fullscreen-button').textContent = label;
-    $('#fullscreen-button').setAttribute('aria-pressed', String(state.fullscreen));
-    $('#settings-fullscreen').textContent = state.fullscreen ? 'Exit fullscreen' : 'Enter fullscreen';
-    document.body.classList.toggle('is-fullscreen', state.fullscreen);
+  function render() {
+    if (state.view === 'home') renderHome();
+    if (state.view === 'challenges') renderChallenges();
+  }
+
+  function route() {
+    const view = ['challenges', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+    state.view = view;
+    $$('.view').forEach((node) => { node.hidden = node.id !== `view-${view}`; });
+    $$('nav a').forEach((link) => {
+      if (link.hash === `#${view}`) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    render();
+    if (view === 'home') field.show();
+  }
+
+  function go(view) {
+    if (location.hash === `#${view}`) route();
+    else location.hash = view;
+  }
+
+  /* ---------- Settings and window ---------- */
+
+  function applySettings() {
+    const { theme, motion } = state.settings;
+    if (theme === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+    $$('[data-action="theme"]').forEach((node) => node.setAttribute('aria-pressed', String(node.dataset.value === theme)));
+    $('#motion').checked = motion;
+    field.setMotion(motion);
+  }
+
+  function showFullscreen(active) {
+    state.fullscreen = active;
+    $('[data-action="fullscreen"]').setAttribute('aria-pressed', String(active));
   }
 
   async function toggleFullscreen() {
-    if (!window.minstrel) {
-      showToast('Fullscreen is available in the desktop app.');
-      return;
-    }
-    try {
-      state.fullscreen = Boolean(await window.minstrel.toggleFullscreen());
-      updateFullscreenUI();
-      setStatus(state.fullscreen ? 'Fullscreen enabled' : 'Windowed mode');
-    } catch (error) {
-      console.error(error);
-      showToast('Fullscreen could not be changed.');
-    }
+    if (desktop) showFullscreen(await api.toggle_fullscreen());
+    else if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen().catch(() => toast('Fullscreen is not available here.'));
   }
 
-  function updateResolution() {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    $('#current-resolution').textContent = `${width} x ${height}`;
-    if (document.activeElement !== $('#custom-width')) $('#custom-width').value = width;
-    if (document.activeElement !== $('#custom-height')) $('#custom-height').value = height;
-    $$('.preset-button').forEach((button) => button.classList.toggle('active', Number(button.dataset.width) === width && Number(button.dataset.height) === height));
-  }
-
+  // Sizes are CSS pixels, which is what the desktop shell expects on scaled displays.
   async function resizeWindow(width, height) {
-    width = Number(width);
-    height = Number(height);
-    if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1100 || height < 700) {
-      showToast('Minimum window size: 1100 x 700');
+    if (!desktop) return toast('Window sizing is available in the desktop app.');
+    if (state.fullscreen) await toggleFullscreen();
+    const w = Math.min(width, screen.availWidth);
+    const h = Math.min(height, screen.availHeight);
+    const x = (screen.availLeft ?? 0) + Math.max(0, (screen.availWidth - w) / 2);
+    const y = (screen.availTop ?? 0) + Math.max(0, (screen.availHeight - h) / 2);
+    await api.resize(w, h, x, y);
+    return toast(`Window set to ${Math.round(w)} × ${Math.round(h)}.`);
+  }
+
+  /* ---------- Editing ---------- */
+
+  function openEditor(challenge) {
+    const dialog = $('#editor');
+    const form = $('form', dialog);
+    const fields = form.elements;
+    form.reset();
+    dialog.dataset.id = challenge?.id ?? '';
+    $('#editor-title').textContent = challenge ? 'Edit challenge' : 'New challenge';
+    fields.namedItem('name').value = challenge?.name ?? '';
+    fields.namedItem('category').value = challenge?.category ?? (state.category === 'all' ? 'web' : state.category);
+    fields.namedItem('difficulty').value = challenge?.difficulty ?? 'Medium';
+    fields.namedItem('points').value = challenge?.points || '';
+    fields.namedItem('description').value = challenge?.description ?? '';
+    dialog.showModal();
+    fields.namedItem('name').focus();
+  }
+
+  function submitEditor(event) {
+    event.preventDefault();
+    const dialog = $('#editor');
+    const existing = state.challenges.find((c) => c.id === dialog.dataset.id);
+    const next = normalize({ ...existing, ...Object.fromEntries(new FormData(event.target)), id: existing?.id });
+    if (!next) return toast('Give the challenge a name.');
+    if (existing) Object.assign(existing, next);
+    else state.challenges.unshift(next);
+    state.selected = next.id;
+    if (!visible().some((c) => c.id === next.id)) clearFilters();
+    dialog.close();
+    save();
+    go('challenges');
+    return toast(existing ? 'Challenge updated.' : 'Challenge added.');
+  }
+
+  function confirmDelete(title, message) {
+    const dialog = $('#confirm');
+    $('h2', dialog).textContent = title;
+    $('p', dialog).textContent = message;
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+    });
+  }
+
+  function clearFilters() {
+    state.query = '';
+    state.category = 'all';
+    state.status = 'all';
+    $('#search').value = '';
+  }
+
+  async function exportData() {
+    const text = JSON.stringify({ app: 'Minstrel.io', version: 1, challenges: state.challenges }, null, 2);
+    if (desktop) {
+      const path = await api.export_data(text);
+      if (path) toast(`Exported to ${path}`);
       return;
     }
-    if (!window.minstrel) {
-      showToast('Window resizing is available in the desktop app.');
-      return;
-    }
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    el('a', { href: url, download: 'minstrel-challenges.json' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Import merges by id: matching challenges are updated, new ones are added.
+  async function importData(event) {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
     try {
-      await window.minstrel.resizeWindow(width, height);
-      setStatus(`Window size: ${width} x ${height}`, true);
-      setTimeout(updateResolution, 250);
+      const raw = JSON.parse(await file.text());
+      const incoming = (Array.isArray(raw) ? raw : raw.challenges).map(normalize).filter(Boolean);
+      if (!incoming.length) throw new Error('No challenges found');
+      const byId = new Map(state.challenges.map((c) => [c.id, c]));
+      incoming.forEach((c) => byId.set(c.id, c));
+      state.challenges = [...byId.values()];
+      save();
+      render();
+      toast(`Imported ${plural(incoming.length, 'challenge')}.`);
     } catch (error) {
       console.error(error);
-      showToast('Window size could not be changed.');
+      toast('That file does not contain Minstrel.io challenges.');
     }
   }
 
-  async function useScreenSize() {
-    if (!window.minstrel) {
-      showToast('Screen size detection is available in the desktop app.');
-      return;
-    }
-    try {
-      const size = await window.minstrel.getScreenSize();
-      await resizeWindow(size.width, size.height);
-    } catch (error) {
-      console.error(error);
-      showToast('Screen size could not be detected.');
-    }
-  }
+  const actions = {
+    new: () => openEditor(),
+    edit: () => openEditor(current()),
+    close: (node) => node.closest('dialog').close(),
+    select: (node) => {
+      state.selected = node.dataset.value;
+      renderChallenges();
+      $(`.row[data-value="${CSS.escape(state.selected)}"]`)?.focus();
+    },
+    category: (node) => {
+      state.category = node.dataset.value;
+      renderChallenges();
+    },
+    'open-category': (node) => {
+      clearFilters();
+      state.category = node.dataset.value;
+      go('challenges');
+    },
+    status: (node) => {
+      state.status = node.dataset.value;
+      renderChallenges();
+    },
+    'clear-filters': () => {
+      clearFilters();
+      renderChallenges();
+    },
+    'toggle-solved': () => {
+      const c = current();
+      c.solved = !c.solved;
+      save();
+      renderChallenges();
+      toast(c.solved ? 'Marked as solved.' : 'Challenge reopened.');
+    },
+    delete: async () => {
+      const c = current();
+      if (!await confirmDelete('Delete challenge?', `“${c.name}” and its notes will be removed.`)) return;
+      state.challenges = state.challenges.filter((other) => other !== c);
+      save();
+      renderChallenges();
+      toast('Challenge deleted.');
+    },
+    'delete-all': async () => {
+      if (!state.challenges.length) return toast('There is nothing to delete.');
+      if (!await confirmDelete('Delete all challenges?', 'Every challenge and note will be removed. Export first if you want a copy.')) return;
+      state.challenges = [];
+      save();
+      toast('All challenges deleted.');
+    },
+    theme: (node) => {
+      state.settings.theme = node.dataset.value;
+      applySettings();
+      save();
+    },
+    fullscreen: () => toggleFullscreen(),
+    maximize: async () => {
+      if (state.fullscreen) await toggleFullscreen();
+      await api.maximize();
+    },
+    preset: (node) => resizeWindow(...node.dataset.value.split('x').map(Number)),
+    export: () => exportData(),
+    import: () => $('#import-file').click(),
+  };
 
-  document.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-page]');
-    if (target) navigate(target.dataset.page);
-  });
-  $('#filter-chips').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-category]');
-    if (!button) return;
-    state.category = button.dataset.category;
-    $$('.chip').forEach((chip) => chip.classList.toggle('active', chip === button));
-    renderChallenges();
-  });
-  $('#challenge-list').addEventListener('click', (event) => {
-    const row = event.target.closest('.challenge-row');
-    if (!row) return;
-    state.selected = Number(row.dataset.index);
-    renderChallenges();
-    setStatus(`Selected: ${challenges[state.selected].name}`);
-  });
-  $('#global-search').addEventListener('input', (event) => {
-    state.query = event.target.value.trim();
-    if (state.page === 'solver') renderChallenges();
-  });
-  $('#global-search').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      state.query = event.target.value.trim();
-      navigate('solver');
-      setStatus(state.query ? `Filter applied: ${state.query}` : 'Showing all items');
-    }
-  });
-  $('#search-go').addEventListener('click', () => {
-    state.query = $('#global-search').value.trim();
-    navigate('solver');
-  });
-  $('#fullscreen-button').addEventListener('click', toggleFullscreen);
-  $('#settings-fullscreen').addEventListener('click', toggleFullscreen);
-  $('#screen-size').addEventListener('click', useScreenSize);
-  $('#apply-size').addEventListener('click', () => resizeWindow($('#custom-width').value, $('#custom-height').value));
-  [$('#custom-width'), $('#custom-height')].forEach((input) => input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') resizeWindow($('#custom-width').value, $('#custom-height').value);
-  }));
-  $$('.preset-button').forEach((button) => button.addEventListener('click', () => resizeWindow(button.dataset.width, button.dataset.height)));
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'F11') {
+  function onKeyDown(event) {
+    const typing = event.target.matches('input:not([type="checkbox"]), textarea, select');
+    const search = $('#search');
+    if (event.key === 'F11' && desktop) {
       event.preventDefault();
       toggleFullscreen();
+      return;
     }
-    if (event.key === 'Escape' && state.fullscreen) toggleFullscreen();
-  });
-  window.addEventListener('resize', updateResolution);
+    if ($('dialog[open]')) return;
+    if ((event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey)) || (event.key === '/' && !typing)) {
+      event.preventDefault();
+      search.focus();
+      search.select();
+    } else if (event.key === 'Escape') {
+      if (state.fullscreen && !typing) toggleFullscreen();
+      else event.target.blur();
+    } else if (state.view === 'challenges' && ['ArrowUp', 'ArrowDown'].includes(event.key) && (!typing || event.target === search)) {
+      const items = visible();
+      if (!items.length) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const index = items.findIndex((c) => c.id === state.selected);
+      state.selected = items[Math.min(items.length - 1, Math.max(0, index + step))].id;
+      renderChallenges();
+      const row = $('.row[aria-current="true"]');
+      row.scrollIntoView({ block: 'nearest' });
+      if (event.target !== search) row.focus();
+    } else if (event.key.toLowerCase() === 'n' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      openEditor();
+    }
+  }
 
-  renderChallenges();
-  updateFullscreenUI();
-  updateResolution();
-  navigate(window.location.hash.slice(1) || 'overview', true);
+  /* ---------- Start ---------- */
+
+  async function boot() {
+    if (desktop) api = window.pywebview.api;
+    document.documentElement.classList.toggle('desktop', desktop);
+    field = window.createDotField($('#field'), $('#view-home'));
+    try {
+      await load();
+      state.ready = true;
+    } catch (error) {
+      console.error(error);
+      state.settings = normalizeSettings();
+      toast('Your data could not be loaded, so nothing will be saved.');
+    }
+
+    const form = $('#editor form');
+    form.elements.namedItem('category').append(...Object.entries(CATEGORIES).map(([value, textContent]) => el('option', { value, textContent })));
+    form.elements.namedItem('difficulty').append(...DIFFICULTIES.map((value) => el('option', { value, textContent: value })));
+    $('#presets').append(...PRESETS.map(([w, h]) =>
+      el('button', { type: 'button', className: 'chip', textContent: `${w} × ${h}`, dataset: { action: 'preset', value: `${w}x${h}` } })));
+
+    document.addEventListener('click', (event) => {
+      const node = event.target.closest('[data-action]');
+      if (node) actions[node.dataset.action](node);
+    });
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('fullscreenchange', () => showFullscreen(Boolean(document.fullscreenElement)));
+    form.addEventListener('submit', submitEditor);
+    $('#size-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const size = new FormData(event.target);
+      resizeWindow(Number(size.get('width')), Number(size.get('height')));
+    });
+    $('#import-file').addEventListener('change', importData);
+    $('#motion').addEventListener('change', (event) => {
+      state.settings.motion = event.target.checked;
+      applySettings();
+      save();
+    });
+    $('#search').addEventListener('input', (event) => {
+      state.query = event.target.value;
+      if (state.view === 'challenges') renderChallenges();
+      else go('challenges');
+    });
+    window.addEventListener('hashchange', route);
+
+    applySettings();
+    route();
+
+    if (desktop) {
+      const info = await api.info();
+      $('#data-path').textContent = `Saved on this computer in ${info.data_path}`;
+      // Small or heavily scaled screens: fill the screen instead of overflowing it.
+      if (window.outerWidth > screen.availWidth || window.outerHeight > screen.availHeight) await api.maximize();
+    }
+    document.documentElement.dataset.ready = desktop ? 'desktop' : 'browser';
+  }
+
+  if (!desktop || window.pywebview?.api?.load) boot();
+  else window.addEventListener('pywebviewready', boot, { once: true });
 })();

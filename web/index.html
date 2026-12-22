@@ -1,132 +1,178 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
-  <title>Minstrel.io - Jeopardy Workspace</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>Minstrel.io</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <button class="brand" type="button" data-page="overview" aria-label="Minstrel.io overview">
-        <span class="brand-name">minstrel<span>.io</span></span>
-        <small>JEOPARDY WORKSPACE</small>
+  <!-- Icons: Material Symbols by Google, Apache-2.0. -->
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 -960 960 960"><path d="M378-329q-108.16 0-183.08-75Q120-479 120-585t75-181q75-75 181.5-75t181 75Q632-691 632-584.85 632-542 618-502q-14 40-42 75l242 240q9 8.56 9 21.78T818-143q-9 9-22.22 9-13.22 0-21.78-9L533-384q-30 26-69.96 40.5Q423.08-329 378-329Zm-1-60q81.25 0 138.13-57.5Q572-504 572-585t-56.87-138.5Q458.25-781 377-781q-82.08 0-139.54 57.5Q180-666 180-585t57.46 138.5Q294.92-389 377-389Z"/></symbol>
+    <symbol id="i-fullscreen" viewBox="0 -960 960 960"><path d="M180-180h103q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H150q-12.75 0-21.37-8.63Q120-137.25 120-150v-133q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v103Zm600 0v-103q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v133q0 12.75-8.62 21.37Q822.75-120 810-120H677q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h103ZM180-780v103q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-133q0-12.75 8.63-21.38Q137.25-840 150-840h133q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H180Zm600 0H677q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h133q12.75 0 21.38 8.62Q840-822.75 840-810v133q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-103Z"/></symbol>
+    <symbol id="i-fullscreen-exit" viewBox="0 -960 960 960"><path d="M253-253H150q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h133q12.75 0 21.38 8.62Q313-295.75 313-283v133q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-103Zm454 0v103q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-133q0-12.75 8.63-21.38Q664.25-313 677-313h133q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H707ZM253-707v-103q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v133q0 12.75-8.62 21.37Q295.75-647 283-647H150q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h103Zm454 0h103q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H677q-12.75 0-21.37-8.63Q647-664.25 647-677v-133q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v103Z"/></symbol>
+    <symbol id="i-add" viewBox="0 -960 960 960"><path d="M450-450H230q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h220v-220q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v220h220q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H510v220q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-220Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 -960 960 960"><path d="M686-450H190q-13 0-21.5-8.5T160-480q0-13 8.5-21.5T190-510h496L459-737q-9-9-9-21t9-21q9-9 21-9t21 9l278 278q5 5 7 10t2 11q0 6-2 11t-7 10L501-181q-9 9-21 9t-21-9q-9-9-9-21t9-21l227-227Z"/></symbol>
+    <symbol id="i-download" viewBox="0 -960 960 960"><path d="M469-327q-5-2-10-7L308-485q-9-9.27-8.5-21.64.5-12.36 9.11-21.36 9.39-9 21.89-9t21.5 9l98 99v-341q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v341l99-99q8.8-9 20.9-8.5 12.1.5 21.49 9.5 8.61 9 8.61 21.5t-9 21.5L501-334q-5 5-10.13 7-5.14 2-11 2-5.87 0-10.87-2ZM220-160q-24 0-42-18t-18-42v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113h520v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113q0 24-18 42t-42 18H220Z"/></symbol>
+    <symbol id="i-upload" viewBox="0 -960 960 960"><path d="M220-160q-24 0-42-18t-18-42v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113h520v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113q0 24-18 42t-42 18H220Zm230-524-99 99q-8.8 9-20.9 8.5-12.1-.5-21.49-9.5-8.61-9-8.61-21.5t9-21.5l150-150q5-5 10.13-7 5.14-2 11-2 5.87 0 10.87 2 5 2 10 7l151 151q9 9 9 21t-8.61 21q-9.39 9-21.89 9t-21.5-9l-99-98v341q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-341Z"/></symbol>
+    <symbol id="i-delete" viewBox="0 -960 960 960"><path d="M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-11q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h158q0-13 8.63-21.5 8.62-8.5 21.37-8.5h204q12.75 0 21.38 8.62Q612-822.75 612-810h158q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-11v570q0 24.75-17.62 42.37Q723.75-120 699-120H261Zm438-630H261v570h438v-570ZM418.5-274.63q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63Zm166 0q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63ZM261-750v570-570Z"/></symbol>
+    <symbol id="i-close" viewBox="0 -960 960 960"><path d="M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z"/></symbol>
+    <symbol id="i-edit" viewBox="0 -960 960 960"><path d="M180-180h44l472-471-44-44-472 471v44Zm-30 60q-13 0-21.5-8.5T120-150v-73q0-12 5-23.5t13-19.5l557-556q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L266-138q-8 8-19.5 13t-23.5 5h-73Zm629-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z"/></symbol>
+    <symbol id="i-solved" viewBox="0 -960 960 960"><path d="m421-389-98-98q-9-9-22-9t-23 10q-9 9-9 22t9 22l122 123q9 9 21 9t21-9l239-239q10-10 10-23t-10-23q-10-9-23.5-8.5T635-603L421-389Zm59 309q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Z"/></symbol>
+  </svg>
+
+  <header class="top">
+    <a class="brand" href="#home"><img src="icon.svg" alt="" width="28" height="28"><span>Minstrel<small>.io</small></span></a>
+    <nav aria-label="Main">
+      <a href="#home">Home</a>
+      <a href="#challenges">Challenges</a>
+      <a href="#settings">Settings</a>
+    </nav>
+    <div class="top-actions">
+      <label class="search">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search challenges">
+        <kbd>/</kbd>
+      </label>
+      <button class="icon-btn" type="button" data-action="fullscreen" title="Fullscreen (F11)" aria-label="Toggle fullscreen" aria-pressed="false">
+        <svg class="icon enter" aria-hidden="true"><use href="#i-fullscreen"/></svg>
+        <svg class="icon exit" aria-hidden="true"><use href="#i-fullscreen-exit"/></svg>
       </button>
-      <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-item active" type="button" data-page="overview" aria-current="page">Overview</button>
-        <button class="nav-item" type="button" data-page="solver">Solver</button>
-        <button class="nav-item" type="button" data-page="settings">Settings</button>
-      </nav>
-      <div class="header-actions">
-        <label class="search-box" for="global-search">
-          <input id="global-search" type="search" placeholder="Search solver..." autocomplete="off">
-          <button id="search-go" type="button">Go</button>
-        </label>
-        <button class="fullscreen-button" id="fullscreen-button" type="button" aria-pressed="false" title="Toggle fullscreen with F11">Fullscreen</button>
+      <button class="btn primary" type="button" data-action="new"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg><span>New</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view home" id="view-home" aria-labelledby="home-title">
+      <canvas id="field" aria-hidden="true"></canvas>
+      <div class="hero">
+        <p class="lockup"><img src="icon.svg" alt="" width="34" height="34"><span>Minstrel.io</span></p>
+        <h1 id="home-title">Capture the flag,<br><span>without the clutter.</span></h1>
+        <p class="lead">A calm, local workspace for your Jeopardy challenges.</p>
+        <div class="cta">
+          <a class="btn primary lg" href="#challenges">Open challenges <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <button class="btn tonal lg" type="button" data-action="new">New challenge</button>
+        </div>
+        <div class="strip" id="strip" aria-label="Browse by category"></div>
+        <p class="progress" id="progress"></p>
       </div>
-    </header>
+    </section>
 
-    <main class="content" id="content">
-      <section class="page active" id="page-overview" aria-labelledby="overview-title">
-        <div class="hero">
-          <div class="hero-copy">
-            <div class="eyebrow">JEOPARDY WORKSPACE</div>
-            <h1 id="overview-title">A considered space<br><em>for your next chapter.</em></h1>
-            <p>A professional workspace with an artistic point of view.<br>Designed for clarity, composed with care.</p>
-            <div class="hero-actions">
-              <button class="button primary" type="button" data-page="solver">Open Solver</button>
-              <button class="button secondary" type="button" data-page="settings">Window settings</button>
+    <section class="view challenges" id="view-challenges" aria-labelledby="challenges-title" hidden>
+      <div class="page-head">
+        <div>
+          <h2 id="challenges-title">Challenges</h2>
+          <p class="muted" id="summary"></p>
+        </div>
+        <div class="seg" role="group" aria-label="Status">
+          <button type="button" data-action="status" data-value="all">All</button>
+          <button type="button" data-action="status" data-value="open">Open</button>
+          <button type="button" data-action="status" data-value="solved">Solved</button>
+        </div>
+      </div>
+      <div class="chips" id="categories" role="group" aria-label="Category"></div>
+      <div class="split">
+        <div class="list" id="list"></div>
+        <article class="detail" id="detail" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <section class="view settings" id="view-settings" aria-labelledby="settings-title" hidden>
+      <div class="column">
+        <h2 id="settings-title">Settings</h2>
+
+        <div class="card">
+          <h3>Appearance</h3>
+          <div class="setting">
+            <span>Theme</span>
+            <div class="seg" role="group" aria-label="Theme">
+              <button type="button" data-action="theme" data-value="system">System</button>
+              <button type="button" data-action="theme" data-value="light">Light</button>
+              <button type="button" data-action="theme" data-value="dark">Dark</button>
             </div>
           </div>
-          <div class="hero-art" aria-hidden="true">
-            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid meet">
-              <path class="brush brush-one" d="M-30 70 C90 5 180 145 300 75 S500 15 630 105"/>
-              <path class="brush brush-two" d="M-20 135 C110 55 210 195 330 125 S510 70 630 155"/>
-              <path class="brush brush-three" d="M-30 205 C95 125 205 260 325 190 S505 135 630 220"/>
-              <path class="brush brush-four" d="M-20 275 C115 195 220 330 340 255 S520 205 630 285"/>
-              <path class="brush brush-five" d="M-30 345 C100 265 215 395 335 320 S515 270 630 350"/>
-            </svg>
-            <div class="art-caption">STUDY IN BLUE AND GOLD</div>
+          <label class="setting"><span>Animated background</span><input type="checkbox" role="switch" id="motion"></label>
+        </div>
+
+        <div class="card">
+          <h3>Window</h3>
+          <p class="muted browser-only">Window sizing is available in the desktop app.</p>
+          <div class="desktop-only">
+            <div class="chips" id="presets"></div>
+            <form class="size-form" id="size-form">
+              <input name="width" type="number" min="760" max="7680" value="1280" aria-label="Width" required>
+              <span class="muted">×</span>
+              <input name="height" type="number" min="560" max="4320" value="800" aria-label="Height" required>
+              <button class="btn tonal" type="submit">Apply</button>
+              <button class="btn tonal" type="button" data-action="maximize">Maximize</button>
+            </form>
           </div>
         </div>
-        <div class="feature-grid">
-          <button class="feature-card" type="button" data-page="solver">
-            <span class="feature-kicker">WORKSPACE</span>
-            <strong>Solver</strong>
-            <span>Preview your Jeopardy challenges.</span>
-            <span class="feature-action">Open</span>
-          </button>
-          <button class="feature-card" type="button" data-page="settings">
-            <span class="feature-kicker">PERSONALIZE</span>
-            <strong>Make it yours</strong>
-            <span>Fullscreen, resolution, and appearance.</span>
-            <span class="feature-action">Open</span>
-          </button>
-        </div>
-      </section>
 
-      <section class="page" id="page-solver" aria-labelledby="solver-title">
-        <div class="page-heading">
-          <div><div class="eyebrow">JEOPARDY PREVIEW</div><h2 id="solver-title">Solver</h2><p>A quiet workspace for Jeopardy challenges. Sample items are for interface preview.</p></div>
-          <span class="count-badge" id="result-count">6 items</span>
-        </div>
-        <div class="solver-toolbar">
-          <div class="filter-chips" id="filter-chips" aria-label="Filter challenges">
-            <button class="chip active" type="button" data-category="ALL">All</button>
-            <button class="chip" type="button" data-category="WEB">Web</button>
-            <button class="chip" type="button" data-category="CRYPTO">Crypto</button>
-            <button class="chip" type="button" data-category="PWN">Pwn</button>
-            <button class="chip" type="button" data-category="REV">Rev</button>
-            <button class="chip" type="button" data-category="FORENSICS">Forensics</button>
-            <button class="chip" type="button" data-category="OSINT">OSINT</button>
+        <div class="card">
+          <h3>Your data</h3>
+          <p class="muted" id="data-path">Saved in this browser.</p>
+          <div class="buttons">
+            <button class="btn tonal" type="button" data-action="export"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
+            <button class="btn tonal" type="button" data-action="import"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import</button>
+            <button class="btn danger" type="button" data-action="delete-all"><svg class="icon" aria-hidden="true"><use href="#i-delete"/></svg>Delete all</button>
+            <input type="file" id="import-file" accept=".json,application/json" hidden>
           </div>
-          <span class="toolbar-hint">Select an item to inspect</span>
         </div>
-        <div class="solver-layout">
-          <section class="panel solver-list-panel">
-            <div class="panel-heading"><div><span class="card-kicker">WORKSPACE</span><h3>Challenge preview</h3></div><span class="sample-label">SAMPLE CONTENT</span></div>
-            <div class="challenge-list" id="challenge-list"></div>
-          </section>
-          <aside class="panel detail-panel" id="challenge-detail" aria-live="polite"></aside>
-        </div>
-      </section>
 
-      <section class="page" id="page-settings" aria-labelledby="settings-title">
-        <div class="page-heading"><div><div class="eyebrow">PERSONALIZE</div><h2 id="settings-title">Settings</h2><p>Make the workspace comfortable for your display and your workflow.</p></div></div>
-        <div class="settings-grid">
-          <section class="panel settings-card">
-            <div class="settings-heading"><span class="card-kicker">DISPLAY AND WINDOW</span><h3>Resolution</h3></div>
-            <p class="settings-description">Use a preset or enter a custom window size. You can also drag the window edges to resize.</p>
-            <div class="current-resolution"><span>CURRENT WINDOW</span><strong id="current-resolution">1920 x 1080</strong></div>
-            <div class="preset-grid" id="preset-grid">
-              <button class="preset-button active" type="button" data-width="1920" data-height="1080">1920 x 1080</button>
-              <button class="preset-button" type="button" data-width="1600" data-height="900">1600 x 900</button>
-              <button class="preset-button" type="button" data-width="1366" data-height="768">1366 x 768</button>
-              <button class="preset-button" type="button" data-width="1280" data-height="720">1280 x 720</button>
-            </div>
-            <div class="custom-size">
-              <label>Width<input id="custom-width" type="number" min="1100" value="1920"></label>
-              <span>x</span>
-              <label>Height<input id="custom-height" type="number" min="700" value="1080"></label>
-              <button class="button primary" id="apply-size" type="button">Apply</button>
-            </div>
-            <div class="settings-actions"><button class="button secondary" id="screen-size" type="button">Use screen size</button><button class="button secondary" id="settings-fullscreen" type="button">Enter fullscreen</button></div>
-          </section>
-          <section class="panel settings-card appearance-card">
-            <div class="settings-heading"><span class="card-kicker">APPEARANCE</span><h3>Color study</h3></div>
-            <p class="settings-description">Ivory, deep blue, and muted gold. A professional canvas with artistic warmth.</p>
-            <div class="swatches" aria-label="Color palette preview"><span class="swatch ivory"></span><span class="swatch navy"></span><span class="swatch gold active"></span><span class="swatch olive"></span></div>
-            <div class="accent-label">IVORY. NAVY. GOLD</div>
-            <div class="about-block"><span class="card-kicker">ABOUT THIS BUILD</span><p><strong>Minstrel.io v0.6</strong><br>Electron and Chromium. Windows desktop.<br>Resizable interface. F11 fullscreen.</p></div>
-          </section>
+        <div class="card">
+          <h3>Shortcuts</h3>
+          <dl class="keys">
+            <dt><kbd>/</kbd> <kbd>Ctrl K</kbd></dt><dd>Search</dd>
+            <dt><kbd>N</kbd></dt><dd>New challenge</dd>
+            <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move through the list</dd>
+            <dt><kbd>F11</kbd></dt><dd>Fullscreen</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Close a dialog or leave fullscreen</dd>
+          </dl>
         </div>
-      </section>
-    </main>
-    <footer class="statusbar"><span id="status-message">Ready</span><span>MINSTREL.IO</span><span>WINDOWS DESKTOP</span></footer>
-  </div>
+
+        <p class="about muted">Minstrel.io 0.8.0 · A tracker, not a solver.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form>
+      <div class="dialog-head">
+        <h2 id="editor-title">New challenge</h2>
+        <button class="icon-btn" type="button" data-action="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <label class="field">Name<input name="name" type="text" maxlength="120" autocomplete="off" required></label>
+      <div class="field-row">
+        <label class="field">Category<select name="category"></select></label>
+        <label class="field">Difficulty<select name="difficulty"></select></label>
+        <label class="field">Points<input name="points" type="number" min="0" max="100000" step="1" placeholder="0"></label>
+      </div>
+      <label class="field">Description<textarea name="description" rows="4" maxlength="5000" placeholder="Paste the challenge brief"></textarea></label>
+      <div class="dialog-actions">
+        <button class="btn tonal" type="button" data-action="close">Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p class="muted"></p>
+      <div class="dialog-actions">
+        <button class="btn tonal" value="cancel">Cancel</button>
+        <button class="btn danger" value="ok">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="particles.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

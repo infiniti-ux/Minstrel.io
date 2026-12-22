@@ -1,79 +1,62 @@
 # Minstrel.io
 
-Aplikasi desktop Windows untuk **antarmuka workspace CTF Jeopardy** dengan desain dashboard modern, dark glass-inspired surfaces, ambient dark palette, dan aksen radium green.
+Aplikasi desktop Windows untuk mencatat dan melacak soal **CTF Jeopardy**. Satu antarmuka web (HTML, CSS, JavaScript) di dalam jendela native memakai [pywebview](https://pywebview.flowrl.com/) dan Microsoft Edge WebView2 yang sudah ada di Windows 10/11.
 
-> Batasan sengaja: proyek ini hanya berisi shell/interface. Tidak ada solver, flag checker, exploit runner, atau logika pemecahan soal. Item challenge pada halaman Solver adalah preview contoh untuk desain.
+> Batasan sengaja: tidak ada solver, flag checker, exploit runner, atau logika pemecahan soal.
 
-## Hasil utama
+## Fitur
 
-- `dist/Minstrel.io.exe` — aplikasi Windows yang siap dijalankan.
-- `src/minstrel_app.py` — source code antarmuka Python + Tkinter.
-- `assets/icon.ico` — ikon aplikasi.
-- `assets/minstrel.manifest` — manifest Windows PerMonitorV2.
-- `assets/version.txt` — version resource executable.
+- Tambah, ubah, hapus, dan tandai selesai soal (nama, kategori, tingkat, poin, deskripsi).
+- Catatan per soal yang tersimpan otomatis.
+- Pencarian, filter kategori, dan filter status.
+- Ekspor dan impor JSON.
+- Tema terang, gelap, atau mengikuti sistem.
+- Preset ukuran jendela, ukuran custom, maximize, dan fullscreen.
+- Berjalan offline: font dan ikon sudah disertakan.
 
-## Fitur antarmuka
+| Shortcut | Aksi |
+| --- | --- |
+| `/` atau `Ctrl+K` | Cari |
+| `N` | Soal baru |
+| `↑` `↓` | Pindah di daftar soal |
+| `F11` | Fullscreen |
+| `Esc` | Tutup dialog atau keluar fullscreen |
 
-- Redesain UI modern dengan hero, kartu navigasi, spacing yang lebih lega, dan visual orbital.
-- Overview sederhana tanpa statistik palsu, active queue, atau total score.
-- Navigasi Overview, Solver, dan Settings.
-- Halaman Solver dengan preview challenge, pencarian, filter kategori, scrollable list, dan detail item.
-- **Fullscreen native Windows** melalui tombol Fullscreen atau shortcut **F11**; tekan Escape untuk keluar.
-- Jendela dapat di-resize secara manual.
-- High-DPI awareness **PerMonitorV2** agar teks dan UI tetap tajam pada scaling Windows.
-- Default ukuran menyesuaikan layar, dengan target **1920×1080** pada display yang mendukung.
-- Settings menyediakan preset 1920×1080, 1600×900, 1366×768, dan 1280×720, serta ukuran custom.
-- Tombol **Use screen size** untuk menyesuaikan jendela dengan layar.
-- Session notes, quick access, dan label status yang tidak perlu telah dihapus.
-- Palette near-black dengan accent `#B8FF3D`.
+Data disimpan di `%APPDATA%\Minstrel.io\data.json`. Enam soal contoh muncul saat pertama kali dibuka dan bisa dihapus.
 
 ## Menjalankan dari source
 
-Python 3 dengan Tkinter diperlukan. Pada Windows, Tkinter biasanya sudah termasuk dalam instalasi Python resmi.
-
-```bash
-python src/minstrel_app.py
-```
-
-## Membangun ulang `.exe`
-
-Dari folder proyek:
-
-```bat
-build_windows.bat
-```
-
-Atau jalankan perintah berikut secara manual:
+Perlu Python 3.11 atau lebih baru.
 
 ```bat
 python -m pip install -r requirements.txt
-python -m PyInstaller --noconfirm --clean --onefile --windowed --name "Minstrel.io" --icon assets/icon.ico --manifest assets/minstrel.manifest --version-file assets/version.txt --add-data "assets/icon.ico;assets" --distpath dist --workpath build --specpath . src/minstrel_app.py
+python app.py
 ```
 
-Hasil build berada di:
+`python app.py --debug` membuka developer tools.
 
-```text
-dist/Minstrel.io.exe
+Untuk mengerjakan tampilan saja, sajikan folder `web` lalu buka di browser (data disimpan di browser itu):
+
+```bash
+python -m http.server 8080 --directory web
 ```
+
+## Membuat `.exe`
+
+Jalankan `build_windows.bat`. Hasilnya `dist\Minstrel.io.exe`.
+
+Setiap push juga di-build dan dites di GitHub Actions; file `.exe` bisa diunduh dari halaman run tersebut.
 
 ## Struktur
 
 ```text
-.
-├── assets/
-│   ├── icon.ico
-│   ├── minstrel.manifest
-│   └── version.txt
-├── src/
-│   └── minstrel_app.py
-├── build/                 # file sementara PyInstaller
-├── dist/
-│   └── Minstrel.io.exe
-├── build_windows.bat
-├── requirements.txt
-└── README.md
+app.py               jendela desktop dan penyimpanan data
+web/                 antarmuka (index.html, app.css, app.js, particles.js)
+assets/              ikon, manifest, dan info versi Windows
+Minstrel.io.spec     konfigurasi PyInstaller
 ```
 
-## Catatan pengembangan
+## Lisensi pihak ketiga
 
-Halaman Solver hanya menyiapkan ruang untuk modul yang akan Anda tambahkan sendiri. Logika pemecahan sengaja tidak dimasukkan ke dalam build ini.
+- [Google Sans Flex](https://github.com/googlefonts/googlesans-flex): SIL Open Font License 1.1 (`web/fonts/OFL.txt`).
+- [Material Symbols](https://github.com/google/material-design-icons): Apache License 2.0.
