@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Minstrel.io - Jeopardy Workspace</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" type="button" data-page="overview" aria-label="Minstrel.io overview">
+        <span class="brand-name">minstrel<span>.io</span></span>
+        <small>JEOPARDY WORKSPACE</small>
+      </button>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" type="button" data-page="overview" aria-current="page">Overview</button>
+        <button class="nav-item" type="button" data-page="solver">Solver</button>
+        <button class="nav-item" type="button" data-page="settings">Settings</button>
+      </nav>
+      <div class="header-actions">
+        <label class="search-box" for="global-search">
+          <input id="global-search" type="search" placeholder="Search solver..." autocomplete="off">
+          <button id="search-go" type="button">Go</button>
+        </label>
+        <button class="fullscreen-button" id="fullscreen-button" type="button" aria-pressed="false" title="Toggle fullscreen with F11">Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <section class="page active" id="page-overview" aria-labelledby="overview-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow">JEOPARDY WORKSPACE</div>
+            <h1 id="overview-title">A considered space<br><em>for your next chapter.</em></h1>
+            <p>A professional workspace with an artistic point of view.<br>Designed for clarity, composed with care.</p>
+            <div class="hero-actions">
+              <button class="button primary" type="button" data-page="solver">Open Solver</button>
+              <button class="button secondary" type="button" data-page="settings">Window settings</button>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid meet">
+              <path class="brush brush-one" d="M-30 70 C90 5 180 145 300 75 S500 15 630 105"/>
+              <path class="brush brush-two" d="M-20 135 C110 55 210 195 330 125 S510 70 630 155"/>
+              <path class="brush brush-three" d="M-30 205 C95 125 205 260 325 190 S505 135 630 220"/>
+              <path class="brush brush-four" d="M-20 275 C115 195 220 330 340 255 S520 205 630 285"/>
+              <path class="brush brush-five" d="M-30 345 C100 265 215 395 335 320 S515 270 630 350"/>
+            </svg>
+            <div class="art-caption">STUDY IN BLUE AND GOLD</div>
+          </div>
+        </div>
+        <div class="feature-grid">
+          <button class="feature-card" type="button" data-page="solver">
+            <span class="feature-kicker">WORKSPACE</span>
+            <strong>Solver</strong>
+            <span>Preview your Jeopardy challenges.</span>
+            <span class="feature-action">Open</span>
+          </button>
+          <button class="feature-card" type="button" data-page="settings">
+            <span class="feature-kicker">PERSONALIZE</span>
+            <strong>Make it yours</strong>
+            <span>Fullscreen, resolution, and appearance.</span>
+            <span class="feature-action">Open</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="page" id="page-solver" aria-labelledby="solver-title">
+        <div class="page-heading">
+          <div><div class="eyebrow">JEOPARDY PREVIEW</div><h2 id="solver-title">Solver</h2><p>A quiet workspace for Jeopardy challenges. Sample items are for interface preview.</p></div>
+          <span class="count-badge" id="result-count">6 items</span>
+        </div>
+        <div class="solver-toolbar">
+          <div class="filter-chips" id="filter-chips" aria-label="Filter challenges">
+            <button class="chip active" type="button" data-category="ALL">All</button>
+            <button class="chip" type="button" data-category="WEB">Web</button>
+            <button class="chip" type="button" data-category="CRYPTO">Crypto</button>
+            <button class="chip" type="button" data-category="PWN">Pwn</button>
+            <button class="chip" type="button" data-category="REV">Rev</button>
+            <button class="chip" type="button" data-category="FORENSICS">Forensics</button>
+            <button class="chip" type="button" data-category="OSINT">OSINT</button>
+          </div>
+          <span class="toolbar-hint">Select an item to inspect</span>
+        </div>
+        <div class="solver-layout">
+          <section class="panel solver-list-panel">
+            <div class="panel-heading"><div><span class="card-kicker">WORKSPACE</span><h3>Challenge preview</h3></div><span class="sample-label">SAMPLE CONTENT</span></div>
+            <div class="challenge-list" id="challenge-list"></div>
+          </section>
+          <aside class="panel detail-panel" id="challenge-detail" aria-live="polite"></aside>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings" aria-labelledby="settings-title">
+        <div class="page-heading"><div><div class="eyebrow">PERSONALIZE</div><h2 id="settings-title">Settings</h2><p>Make the workspace comfortable for your display and your workflow.</p></div></div>
+        <div class="settings-grid">
+          <section class="panel settings-card">
+            <div class="settings-heading"><span class="card-kicker">DISPLAY AND WINDOW</span><h3>Resolution</h3></div>
+            <p class="settings-description">Use a preset or enter a custom window size. You can also drag the window edges to resize.</p>
+            <div class="current-resolution"><span>CURRENT WINDOW</span><strong id="current-resolution">1920 x 1080</strong></div>
+            <div class="preset-grid" id="preset-grid">
+              <button class="preset-button active" type="button" data-width="1920" data-height="1080">1920 x 1080</button>
+              <button class="preset-button" type="button" data-width="1600" data-height="900">1600 x 900</button>
+              <button class="preset-button" type="button" data-width="1366" data-height="768">1366 x 768</button>
+              <button class="preset-button" type="button" data-width="1280" data-height="720">1280 x 720</button>
+            </div>
+            <div class="custom-size">
+              <label>Width<input id="custom-width" type="number" min="1100" value="1920"></label>
+              <span>x</span>
+              <label>Height<input id="custom-height" type="number" min="700" value="1080"></label>
+              <button class="button primary" id="apply-size" type="button">Apply</button>
+            </div>
+            <div class="settings-actions"><button class="button secondary" id="screen-size" type="button">Use screen size</button><button class="button secondary" id="settings-fullscreen" type="button">Enter fullscreen</button></div>
+          </section>
+          <section class="panel settings-card appearance-card">
+            <div class="settings-heading"><span class="card-kicker">APPEARANCE</span><h3>Color study</h3></div>
+            <p class="settings-description">Ivory, deep blue, and muted gold. A professional canvas with artistic warmth.</p>
+            <div class="swatches" aria-label="Color palette preview"><span class="swatch ivory"></span><span class="swatch navy"></span><span class="swatch gold active"></span><span class="swatch olive"></span></div>
+            <div class="accent-label">IVORY. NAVY. GOLD</div>
+            <div class="about-block"><span class="card-kicker">ABOUT THIS BUILD</span><p><strong>Minstrel.io v0.6</strong><br>Electron and Chromium. Windows desktop.<br>Resizable interface. F11 fullscreen.</p></div>
+          </section>
+        </div>
+      </section>
+    </main>
+    <footer class="statusbar"><span id="status-message">Ready</span><span>MINSTREL.IO</span><span>WINDOWS DESKTOP</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
