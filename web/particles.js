@@ -15,7 +15,7 @@ window.createDotField = (canvas, host) => {
   let width = 0;
   let height = 0;
   let frame = 0;
-  let started = 0;
+  let started = -1e6;
   let motion = true;
 
   const animated = () => motion && !reducedMotion.matches;
@@ -62,7 +62,7 @@ window.createDotField = (canvas, host) => {
 
   function paint(now) {
     frame = 0;
-    const progress = animated() ? Math.min(1, (now - started) / 1100) : 1;
+    const progress = animated() ? Math.min(1, Math.max(0, (now - started) / 1100)) : 1;
     const ease = 1 - (1 - progress) ** 3;
     let moving = progress < 1;
     context.clearRect(0, 0, width, height);
@@ -98,7 +98,7 @@ window.createDotField = (canvas, host) => {
     frame = 0;
     if (host.hidden || !layout()) return;
     readColors();
-    started = withIntro ? performance.now() : -1e6;
+    if (withIntro) started = performance.now();
     paint(performance.now());
   }
 
