@@ -146,9 +146,10 @@
     $('#strip').replaceChildren(...Object.entries(CATEGORIES)
       .filter(([key]) => counts[key])
       .map(([key, label]) => chip('open-category', key, label, counts[key])));
-    $('#progress').textContent = state.challenges.length
-      ? `${solved} of ${plural(state.challenges.length, 'challenge')} solved`
-      : 'No challenges yet. Add your first one.';
+    const allScripts = window.MINSTREL_SCRIPTS || [];
+    $('#progress').textContent = allScripts.length
+      ? `${allScripts.length} template script Python offline siap pakai`
+      : 'Belum ada script.';
   }
 
   function renderRow(c) {
