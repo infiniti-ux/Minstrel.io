@@ -21,8 +21,11 @@ window.createDotField = (canvas, host) => {
   const animated = () => motion && !reducedMotion.matches;
 
   function readColors() {
-    const style = getComputedStyle(canvas);
-    colors = { base: style.color, deep: style.borderTopColor, accent: style.outlineColor };
+    const dark = document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    colors = dark
+      ? { base: '#1fd698', deep: '#0ea372', accent: '#31edae' }
+      : { base: '#00c982', deep: '#08875b', accent: '#31edae' };
   }
 
   function layout() {
