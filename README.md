@@ -52,7 +52,7 @@ Setiap push juga di-build dan dites di GitHub Actions; file `.exe` bisa diunduh 
 ```text
 app.py               jendela desktop dan penyimpanan data
 web/                 antarmuka (index.html, app.css, app.js, particles.js)
-assets/              ikon, manifest, dan info versi Windows
+assets/              logo, ikon, manifest, dan info versi Windows
 Minstrel.io.spec     konfigurasi PyInstaller
 ```
 
