@@ -26,7 +26,7 @@ jobs:
           $null = $process.Handle
           if (-not $process.WaitForExit(150000)) { $process.Kill(); throw 'The app did not exit in time.' }
           if ($process.ExitCode -ne 0) { throw "Smoke test failed with exit code $($process.ExitCode)." }
-          '{0:N1} MB' -f ((Get-Item dist\Minstrel.io.exe).Length / 1MB)
+          '::notice title=Minstrel.io.exe::{0:N1} MB, smoke test passed' -f ((Get-Item dist\Minstrel.io.exe).Length / 1MB)
       - uses: actions/upload-artifact@v7
         with:
           name: Minstrel.io-windows

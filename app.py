@@ -102,24 +102,41 @@ def webview2_missing() -> bool:
 
 
 def smoke_test(window: webview.Window, path: Path, passed: list):
-    """Used by CI: proves the packaged UI loads and saves through the bridge."""
+    """Used by CI: drives the real UI to check saving and the window controls."""
+    js = window.evaluate_js
 
     def wait_for(check, what):
-        deadline = time.time() + 45
+        deadline = time.time() + 30
         while not check():
             if time.time() > deadline:
                 raise TimeoutError(what)
             time.sleep(0.2)
 
+    def click(selector):
+        js(f"document.querySelector('{selector}').click()")
+
+    filled = "innerWidth === screen.width && innerHeight === screen.height"
     try:
-        wait_for(lambda: window.evaluate_js("document.documentElement.dataset.ready") == "desktop", "UI never became ready")
-        window.evaluate_js(
-            "document.querySelector('[data-action=\"new\"]').click();"
-            "document.querySelector('#editor form').elements.namedItem('name').value = 'Smoke test';"
-            "document.querySelector('#editor form').requestSubmit();"
-        )
+        wait_for(lambda: js("document.documentElement.dataset.ready") == "desktop", "UI never became ready")
+
+        click('[data-action="new"]')
+        js("document.querySelector('#editor form').elements.namedItem('name').value = 'Smoke test'")
+        js("document.querySelector('#editor form').requestSubmit()")
         wait_for(lambda: path.exists() and "Smoke test" in path.read_text(encoding="utf-8"), "challenge was not saved")
+
+        click('[data-action="fullscreen"]')
+        wait_for(lambda: js(filled), "fullscreen did not fill the screen")
+        click('[data-action="fullscreen"]')
+        wait_for(lambda: not js(filled), "fullscreen did not end")
+
+        js("document.querySelector('#size-form [name=width]').value = 900")
+        js("document.querySelector('#size-form [name=height]').value = 600")
+        js("document.querySelector('#size-form').requestSubmit()")
+        wait_for(lambda: (window.width, window.height) == (900, 600), "window was not resized")
+
         passed.append(True)
+    except Exception as error:
+        print(f"::error title=Smoke test::{error}", flush=True)  # shown as an annotation on GitHub
     finally:
         window.destroy()
 
