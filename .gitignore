@@ -1,15 +1,8 @@
-# Dependencies
-node_modules/
-
 # Build output
 build/
 dist/
-wpf/bin/
-wpf/obj/
 
-# Python cache
+# Python
 __pycache__/
 *.pyc
-
-# Local toolchains and installers
-.tools/
+.venv/

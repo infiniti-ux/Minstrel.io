@@ -2,10 +2,10 @@
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <assemblyIdentity
     name="Minstrel.io"
-    version="0.5.0.0"
+    version="0.8.0.0"
     processorArchitecture="*"
     type="win32" />
-  <description>Minstrel.io CTF Jeopardy Workspace</description>
+  <description>Minstrel.io CTF Jeopardy tracker</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
