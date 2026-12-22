@@ -7,20 +7,22 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0e0f12);
-  --surface: light-dark(#f8f9fc, #16171b);
-  --surface-2: light-dark(#eef1f6, #212329);
-  --line: light-dark(#e6eaf0, #2a2d34);
-  --text: light-dark(#121317, #eef0f4);
-  --text-2: light-dark(#45474d, #c3c6ce);
-  --text-3: light-dark(#6b6f78, #8e939d);
-  --primary: light-dark(#121317, #f1f3f7);
-  --on-primary: light-dark(#ffffff, #121317);
-  --accent: light-dark(#3279f9, #7aa9ff);
+  --brand: #31edae; /* the green in the logo */
+  --brand-ink: light-dark(#087a55, #31edae); /* green text, icons and focus rings */
+  --bg: light-dark(#ffffff, #0a0f0d);
+  --surface: light-dark(#f5fcf9, #121917);
+  --surface-2: light-dark(#e8f7f1, #1b2522);
+  --line: light-dark(#dcede6, #26332e);
+  --text: light-dark(#0d1512, #ecf5f1);
+  --text-2: light-dark(#404a46, #c2cec9);
+  --text-3: light-dark(#66716d, #8b9893);
+  --primary: var(--brand);
+  --on-primary: #04261a;
+  --accent: var(--brand-ink);
   --danger: light-dark(#c5221f, #f28b82);
-  --ok: light-dark(#188038, #81c995);
-  --dot: light-dark(#aab1bf, #555a66);
-  --dot-2: light-dark(#a142f4, #c58af9);
+  --ok: var(--brand-ink);
+  --dot: light-dark(#a9bdb5, #45564f);
+  --dot-2: light-dark(#0e9c70, #b4f8df);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -84,7 +86,7 @@ kbd {
 }
 .btn:active { transform: scale(0.98); }
 .btn.primary { background: var(--primary); color: var(--on-primary); }
-.btn.primary:hover { background: color-mix(in srgb, var(--primary) 86%, var(--bg)); }
+.btn.primary:hover { background: color-mix(in srgb, var(--primary) 86%, var(--text)); }
 .btn.tonal { background: var(--surface); border-color: var(--line); }
 .btn.tonal:hover { background: var(--surface-2); }
 .btn.danger { background: transparent; border-color: var(--line); color: var(--danger); }
@@ -117,7 +119,7 @@ kbd {
 nav { display: flex; gap: 2px; }
 nav a { padding: 6px 14px; border-radius: 999px; color: var(--text-2); font-size: 14px; }
 nav a:hover { color: var(--text); background: var(--surface); }
-nav a[aria-current="page"] { color: var(--text); background: var(--surface-2); }
+nav a[aria-current="page"] { color: var(--text); background: color-mix(in srgb, var(--brand) 26%, transparent); }
 .top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
 .search {
   display: flex;
@@ -141,11 +143,13 @@ nav a[aria-current="page"] { color: var(--text); background: var(--surface-2); }
 
 /* Home */
 .home { position: relative; display: grid; place-items: safe center; padding: 32px 24px 56px; text-align: center; }
-.home canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--dot); border-color: var(--dot-2); outline-color: var(--accent); }
+.home canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--dot); border-color: var(--dot-2); outline-color: var(--brand); }
 .hero { position: relative; max-width: 900px; }
-.lockup { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 28px; font-size: 21px; font-weight: 500; }
+.lockup { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 28px; font-size: 22px; font-weight: 500; }
+/* Keeps the logo's white box visible on a white page. */
+.brand img, .lockup img { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.24)); }
 h1 { font-size: clamp(40px, 6.6vw, 76px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.04; }
-h1 span { color: var(--text-2); }
+h1 span { color: light-dark(#0e9c70, var(--brand)); }
 .lead { margin-top: 20px; color: var(--text-2); font-size: clamp(16px, 1.8vw, 20px); }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 34px; }
 .strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 48px; }
@@ -173,7 +177,7 @@ h1 span { color: var(--text-2); }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cat, var(--text-3)); }
 .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--surface-2); }
 .seg button { height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font-size: 13px; font-weight: 500; }
-.seg button[aria-pressed="true"] { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 
 /* Challenges */
 .challenges {
@@ -202,7 +206,7 @@ h1 span { color: var(--text-2); }
   text-align: left;
 }
 .row:hover { background: var(--surface); }
-.row[aria-current="true"] { background: var(--surface-2); }
+.row[aria-current="true"] { background: color-mix(in srgb, var(--brand) 20%, transparent); }
 .row strong { display: block; overflow: hidden; font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .row small { color: var(--text-3); font-size: 13px; }
 .row .icon { color: var(--ok); }

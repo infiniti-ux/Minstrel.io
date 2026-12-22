@@ -22,7 +22,7 @@ window.createDotField = (canvas, host) => {
 
   function readColors() {
     const style = getComputedStyle(canvas);
-    colors = { base: style.color, violet: style.borderTopColor, accent: style.outlineColor };
+    colors = { base: style.color, deep: style.borderTopColor, accent: style.outlineColor };
   }
 
   function layout() {
@@ -53,7 +53,7 @@ window.createDotField = (canvas, host) => {
         const alpha = smooth(0.95, 1.5, distance) * (1 - 0.5 * smooth(1.6, 2.4, distance));
         if (alpha < 0.04) continue;
         const wave = Math.sin(angle * 3 + ring * 0.55);
-        const tone = wave > 0.86 ? 'accent' : wave < -0.93 ? 'violet' : 'base';
+        const tone = wave > 0.8 ? 'accent' : wave < -0.93 ? 'deep' : 'base';
         dots.push({ x, y, alpha, tone, size: 0.9 + Math.min(1.2, distance * 0.5), dx: 0, dy: 0 });
       }
     }

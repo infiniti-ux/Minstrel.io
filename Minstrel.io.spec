@@ -3,7 +3,7 @@
 
 a = Analysis(
     ['app.py'],
-    datas=[('web', 'web')],
+    datas=[('web', 'web'), ('assets/icon.ico', 'assets')],
     excludes=['tkinter'],
 )
 pyz = PYZ(a.pure)

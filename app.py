@@ -165,7 +165,7 @@ def main() -> int:
         (window, path, passed) if smoke else None,
         user_agent=f"Minstrel.io/{VERSION}",
         debug="--debug" in sys.argv,
-        icon=str(ROOT / "assets" / "icon.ico"),  # the packaged .exe uses its own icon instead
+        icon=str(ROOT / "assets" / "icon.ico"),  # title bar and taskbar
     )
     return 0 if passed or not smoke else 1
 
