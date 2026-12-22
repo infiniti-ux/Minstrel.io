@@ -21,8 +21,8 @@
   --accent: var(--brand-ink);
   --danger: light-dark(#c5221f, #f28b82);
   --ok: var(--brand-ink);
-  --dot: light-dark(#a9bdb5, #45564f);
-  --dot-2: light-dark(#0e9c70, #b4f8df);
+  --dot: light-dark(#22c997, #1ea87d);
+  --dot-2: light-dark(#0e9c70, #31edae);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -231,6 +231,22 @@ h1 span { color: light-dark(#0e9c70, var(--brand)); }
 .detail-actions { display: flex; gap: 8px; align-items: center; }
 .detail-actions .spacer { flex: 1; }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: auto; padding: 32px; color: var(--text-3); text-align: center; }
+.script, .challenges { display: flex; flex-direction: column; gap: 20px; padding: 20px 24px 24px; }
+.tools { display: grid; place-items: center; padding: 32px; }
+.code-box {
+  flex: 1;
+  min-height: 200px;
+  max-height: 460px;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+}
 
 /* Forms */
 .field { display: flex; flex-direction: column; gap: 6px; color: var(--text-3); font-size: 13px; font-weight: 500; }

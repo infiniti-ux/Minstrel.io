@@ -28,7 +28,8 @@
     <a class="brand" href="#home"><img src="logo.png" alt="" width="32" height="32"><span>Minstrel<small>.io</small></span></a>
     <nav aria-label="Main">
       <a href="#home">Home</a>
-      <a href="#challenges">Challenges</a>
+      <a href="#script">Script</a>
+      <a href="#tools">Tools</a>
       <a href="#settings">Settings</a>
     </nav>
     <div class="top-actions">
@@ -53,30 +54,33 @@
         <h1 id="home-title">Capture the flag,<br><span>without the clutter.</span></h1>
         <p class="lead">A calm, local workspace for your Jeopardy challenges.</p>
         <div class="cta">
-          <a class="btn primary lg" href="#challenges">Open challenges <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <button class="btn tonal lg" type="button" data-action="new">New challenge</button>
+          <a class="btn primary lg" href="#script">Open scripts <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn tonal lg" href="#tools">Tools</a>
         </div>
         <div class="strip" id="strip" aria-label="Browse by category"></div>
         <p class="progress" id="progress"></p>
       </div>
     </section>
 
-    <section class="view challenges" id="view-challenges" aria-labelledby="challenges-title" hidden>
+    <section class="view script" id="view-script" aria-labelledby="script-title" hidden>
       <div class="page-head">
         <div>
-          <h2 id="challenges-title">Challenges</h2>
-          <p class="muted" id="summary"></p>
+          <h2 id="script-title">Script</h2>
+          <p class="muted">Template Python offline untuk persiapan LKS Cyber Security (1 file = 1 topik).</p>
         </div>
-        <div class="seg" role="group" aria-label="Status">
-          <button type="button" data-action="status" data-value="all">All</button>
-          <button type="button" data-action="status" data-value="open">Open</button>
-          <button type="button" data-action="status" data-value="solved">Solved</button>
-        </div>
+        <a class="btn primary" href="minstrel-offline-scripts.zip" download>Download ZIP</a>
       </div>
-      <div class="chips" id="categories" role="group" aria-label="Category"></div>
+      <div class="chips" id="script-categories" role="group" aria-label="Kategori script"></div>
       <div class="split">
-        <div class="list" id="list"></div>
-        <article class="detail" id="detail" aria-live="polite"></article>
+        <div class="list" id="script-list"></div>
+        <article class="detail" id="script-detail" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <section class="view tools" id="view-tools" aria-labelledby="tools-title" hidden>
+      <div class="empty">
+        <h2 id="tools-title">Tools</h2>
+        <p class="muted">Halaman ini masih kosong dan akan diisi nanti.</p>
       </div>
     </section>
 
@@ -173,6 +177,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="particles.js"></script>
+  <script src="scripts_data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

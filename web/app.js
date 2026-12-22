@@ -210,13 +210,67 @@
     renderDetail();
   }
 
+  const SCRIPT_CATS = { all: 'Semua', crypto: 'Crypto', forensik: 'Forensik', rev: 'Reverse', osint: 'OSINT', misc: 'Misc' };
+  let scriptCat = 'all';
+  let scriptSelected = null;
+
+  function renderScriptDetail(items) {
+    const detail = $('#script-detail');
+    if (!detail) return;
+    const item = items.find((s) => s.id === scriptSelected) || items[0];
+    if (!item) {
+      detail.replaceChildren(el('div', { className: 'empty' }, el('p', { textContent: 'Pilih script untuk melihat isinya.' })));
+      return;
+    }
+    scriptSelected = item.id;
+    const pre = el('pre', { className: 'code-box', textContent: item.code });
+    const copyBtn = el('button', { type: 'button', className: 'btn primary', textContent: 'Copy kode' });
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(item.code).then(() => toast('Kode disalin ke clipboard.'), () => toast('Gagal menyalin kode.'));
+    });
+    detail.replaceChildren(
+      el('div', { className: 'tags' },
+        el('span', { className: 'tag cat', textContent: SCRIPT_CATS[item.category] || item.category, dataset: { cat: item.category === 'forensik' ? 'forensics' : item.category } }),
+        el('span', { className: 'tag', textContent: item.tier })),
+      el('h2', { textContent: item.path }),
+      el('p', { className: 'description', textContent: item.summary }),
+      pre,
+      el('div', { className: 'detail-actions' }, copyBtn));
+  }
+
+  function renderScripts() {
+    const all = window.MINSTREL_SCRIPTS || [];
+    const query = state.query.trim().toLowerCase();
+    const items = all.filter((s) =>
+      (scriptCat === 'all' || s.category === scriptCat)
+      && (!query || s.path.toLowerCase().includes(query) || s.summary.toLowerCase().includes(query)));
+    const catsEl = $('#script-categories');
+    if (!catsEl) return;
+    catsEl.replaceChildren(...Object.entries(SCRIPT_CATS).map(([key, label]) => {
+      const count = key === 'all' ? all.length : all.filter((s) => s.category === key).length;
+      const b = chip('script-cat', key, label, count);
+      b.setAttribute('aria-pressed', String(key === scriptCat));
+      b.addEventListener('click', () => { scriptCat = key; renderScripts(); });
+      return b;
+    }));
+    const listEl = $('#script-list');
+    listEl.replaceChildren(...(items.length ? items.map((s) => {
+      const row = el('button', { type: 'button', className: 'row', dataset: { cat: s.category === 'forensik' ? 'forensics' : s.category }, 'aria-current': String(s.id === scriptSelected) },
+        el('span', { className: 'dot' }),
+        el('span', {}, el('strong', { textContent: s.name }), el('small', { textContent: `${s.category}/${s.tier}` })));
+      row.addEventListener('click', () => { scriptSelected = s.id; renderScripts(); });
+      return row;
+    }) : [el('div', { className: 'empty' }, el('p', { textContent: 'Tidak ada script yang cocok.' }))]));
+    renderScriptDetail(items);
+  }
+
   function render() {
     if (state.view === 'home') renderHome();
-    if (state.view === 'challenges') renderChallenges();
+    if (state.view === 'script') renderScripts();
   }
 
   function route() {
-    const view = ['challenges', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+    const view = ['script', 'tools', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
     state.view = view;
     $$('.view').forEach((node) => { node.hidden = node.id !== `view-${view}`; });
     $$('nav a').forEach((link) => {
@@ -470,7 +524,7 @@
 
     document.addEventListener('click', (event) => {
       const node = event.target.closest('[data-action]');
-      if (node) actions[node.dataset.action](node);
+      if (node && actions[node.dataset.action]) actions[node.dataset.action](node);
     });
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('fullscreenchange', () => showFullscreen(Boolean(document.fullscreenElement)));
@@ -488,8 +542,8 @@
     });
     $('#search').addEventListener('input', (event) => {
       state.query = event.target.value;
-      if (state.view === 'challenges') renderChallenges();
-      else go('challenges');
+      if (state.view === 'script') renderScripts();
+      else go('script');
     });
     window.addEventListener('hashchange', route);
 
